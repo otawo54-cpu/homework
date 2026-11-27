@@ -1,3 +1,4 @@
+const path = require('node:path');
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const { connectDatabase } = require('./database.js');
@@ -6,6 +7,10 @@ const app = express();
 const port = 7777;
 
 app.use(express.json());
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
 
 app.get('/health', (req, res) => {
   res.send(`server is running on port ${port}`);

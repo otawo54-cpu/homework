@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JWT mashqi</title>
+    <style>
+      :root {
+        --bg: #0f1419;
+        --card: #171d24;
+        --line: #27303a;
+        --text: #e6edf3;
+        --muted: #8b98a5;
+        --accent: #3ba55d;
+        --danger: #e5534b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 32px 16px 64px;
+        min-height: 100vh;
+        background: radial-gradient(circle at 20% 0%, #1b2632 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        display: grid;
+        gap: 20px;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 26px;
+        letter-spacing: -0.3px;
+      }
+
+      h1 span {
+        color: var(--muted);
+        font-weight: 400;
+        font-size: 15px;
+        display: block;
+        margin-top: 2px;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #6b7280;
+      }
+
+      .dot.ok {
+        background: var(--accent);
+        box-shadow: 0 0 8px var(--accent);
+      }
+
+      .dot.bad {
+        background: var(--danger);
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 20px;
+      }
+
+      .card h2 {
+        margin: 0 0 4px;
+        font-size: 16px;
+      }
+
+      .card p.hint {
+        margin: 0 0 16px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .field {
+        flex: 1 1 200px;
+        display: grid;
+        gap: 6px;
+      }
+
+      label {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--muted);
+      }
+
+      input {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: #0d1217;
+        color: var(--text);
+        font: inherit;
+      }
+
+      input:focus {
+        outline: 2px solid #2b6cb0;
+        outline-offset: 1px;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 16px;
+      }
+
+      button {
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: #202a34;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #27333f;
+      }
+
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #04150a;
+        font-weight: 600;
+      }
+
+      button.primary:hover {
+        filter: brightness(1.1);
+      }
+
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      pre {
+        margin: 12px 0 0;
+        padding: 12px;
+        border-radius: 8px;
+        background: #0b1015;
+        border: 1px solid var(--line);
+        overflow-x: auto;
+        font-size: 12.5px;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+
+      .meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 12px;
+      }
+
+      .pill {
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        border: 1px solid var(--line);
+      }
+
+      .pill.ok {
+        color: #7ee2a8;
+        border-color: #2f6b46;
+        background: #16301f;
+      }
+
+      .pill.bad {
+        color: #ffb4ae;
+        border-color: #7d3a35;
+        background: #301a18;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .token-box {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        color: #9ad4ff;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <header>
+        <h1>
+          JWT bilan mashq
+          <span>login → token → profil so'rovi</span>
+        </h1>
+        <div class="status">
+          <span class="dot" id="healthDot"></span>
+          <span id="healthText">server holati tekshirilmoqda...</span>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>1. Kirish</h2>
+        <p class="hint">
+          Ma'lumotlar <code>.env</code> dagi <code>DEMO_*</code> qiymatlar bilan
+          solishtiriladi.
+        </p>
+
+        <form id="loginForm">
+          <div class="row">
+            <div class="field">
+              <label for="username">Foydalanuvchi</label>
+              <input id="username" name="username" value="student" autocomplete="username" />
+            </div>
+            <div class="field">
+              <label for="password">Parol</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="DEMO_PASSWORD"
+              />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="primary" type="submit" id="loginBtn">Kirish</button>
+            <button type="button" id="logoutBtn" disabled>Tokenni o'chirish</button>
+          </div>
+        </form>
+
+        <pre id="loginResult" class="hidden"></pre>
+      </section>
+
+      <section class="card hidden" id="tokenCard">
+        <h2>2. Olingan token</h2>
+        <p class="hint">Token 15 daqiqada eskiradi.</p>
+
+        <pre class="token-box" id="tokenText"></pre>
+
+        <div class="meta">
+          <span>Muddat: <strong id="expiresIn">—</strong></span>
+          <span class="pill" id="tokenChip">—</span>
+        </div>
+
+        <pre id="payloadText" class="hidden"></pre>
+      </section>
+
+      <section class="card">
+        <h2>3. Profil so'rovi</h2>
+        <p class="hint">
+          <code>GET /profile</code> ga <code>Authorization: Bearer &lt;token&gt;</code>
+          yuboriladi.
+        </p>
+
+        <div class="actions">
+          <button type="button" id="profileBtn">Profilni olish</button>
+          <button type="button" id="profileNoTokenBtn">Tokensiz sinash</button>
+          <button type="button" id="profileBadTokenBtn">Buzilgan token bilan sinash</button>
+        </div>
+
+        <pre id="profileResult" class="hidden"></pre>
+      </section>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const state = { token: null, payload: null, expiresAt: null };
+      let timer = null;
+
+      function show(el, text) {
+        el.textContent = text;
+        el.classList.remove("hidden");
+      }
+
+      function decodePayload(token) {
+        try {
+          const part = token.split(".")[1];
+          const json = atob(part.replace(/-/g, "+").replace(/_/g, "/"));
+          return JSON.parse(decodeURIComponent(escape(json)));
+        } catch {
+          return null;
+        }
+      }
+
+      function formatLeft(ms) {
+        if (ms <= 0) return "muddati tugagan";
+        const total = Math.floor(ms / 1000);
+        const m = String(Math.floor(total / 60)).padStart(2, "0");
+        const s = String(total % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      function renderToken() {
+        const chip = $("tokenChip");
+
+        if (!state.token) {
+          $("tokenCard").classList.add("hidden");
+          $("logoutBtn").disabled = true;
+          clearInterval(timer);
+          return;
+        }
+
+        $("tokenCard").classList.remove("hidden");
+        $("logoutBtn").disabled = false;
+        $("tokenText").textContent = state.token;
+
+        const left = state.expiresAt - Date.now();
+        const valid = left > 0;
+        chip.textContent = valid ? "faol" : "muddati tugagan";
+        chip.className = "pill " + (valid ? "ok" : "bad");
+        $("expiresIn").textContent = formatLeft(left);
+
+        if (state.payload) {
+          show($("payloadText"), "Payload:\n" + JSON.stringify(state.payload, null, 2));
+        }
+      }
+
+      async function checkHealth() {
+        const dot = $("healthDot");
+        const text = $("healthText");
+        try {
+          const res = await fetch("/health");
+          const body = await res.text();
+          dot.className = "dot " + (res.ok ? "ok" : "bad");
+          text.textContent = res.ok ? body : `server xatosi (${res.status})`;
+        } catch {
+          dot.className = "dot bad";
+          text.textContent = "serverga ulanib bo'lmadi";
+        }
+      }
+
+      $("loginForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const btn = $("loginBtn");
+        btn.disabled = true;
+
+        try {
+          const res = await fetch("/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: $("username").value.trim(),
+              password: $("password").value,
+            }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+          show($("loginResult"), `status: ${res.status}\n` + JSON.stringify(data, null, 2));
+
+          if (res.ok && data.token) {
+            state.token = data.token;
+            state.payload = decodePayload(data.token);
+            state.expiresAt = state.payload?.exp
+              ? state.payload.exp * 1000
+              : Date.now() + 15 * 60 * 1000;
+
+            clearInterval(timer);
+            timer = setInterval(renderToken, 1000);
+            renderToken();
+          } else {
+            state.token = null;
+            renderToken();
+          }
+        } catch (error) {
+          show($("loginResult"), "So'rov yuborilmadi: " + error.message);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      async function requestProfile(tokenOverride) {
+        const headers = {};
+        if (tokenOverride !== null) {
+          headers.Authorization = "Bearer " + tokenOverride;
+        }
+
+        try {
+          const res = await fetch("/profile", { headers });
+          const data = await res.json().catch(() => ({}));
+          show($("profileResult"), `status: ${res.status}\n` + JSON.stringify(data, null, 2));
+        } catch (error) {
+          show($("profileResult"), "So'rov yuborilmadi: " + error.message);
+        }
+      }
+
+      $("profileBtn").addEventListener("click", () => {
+        if (!state.token) {
+          show($("profileResult"), "Avval kiring — token yo'q.");
+          return;
+        }
+        requestProfile(state.token);
+      });
+
+      $("profileNoTokenBtn").addEventListener("click", () => requestProfile(null));
+
+      $("profileBadTokenBtn").addEventListener("click", () => {
+        const base = state.token ?? "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmYWtlIn0";
+        requestProfile(base.slice(0, -1) + (base.endsWith("a") ? "b" : "a"));
+      });
+
+      $("logoutBtn").addEventListener("click", () => {
+        state.token = null;
+        state.payload = null;
+        state.expiresAt = null;
+        clearInterval(timer);
+        $("loginResult").classList.add("hidden");
+        $("payloadText").classList.add("hidden");
+        $("profileResult").classList.add("hidden");
+        renderToken();
+      });
+
+      checkHealth();
+    </script>
+  </body>
+</html>
